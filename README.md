@@ -10,8 +10,8 @@ Flash an official [DietPi ARM64 Raspberry Pi image](https://dietpi.com/), boot, 
 sudo apt update && sudo apt install -y git
 git clone https://github.com/pchrisoc/SimplyDeck.git
 cd SimplyDeck
-sudo bash install/install.sh --dry-run
-sudo bash install/install.sh --apply
+sudo bash install/install.sh --dry-run --profile=desktop
+sudo bash install/install.sh --apply --profile=desktop
 ```
 
 Launch `simplydeck-launch` from a configured Labwc session. See [installation and optional YubiKey guidance](docs/INSTALL.md) before enabling autostart.
@@ -25,13 +25,15 @@ Launch `simplydeck-launch` from a configured Labwc session. See [installation an
 | Dashboard | Native Qt Widgets via PySide6 |
 | Local system telemetry | Python standard library |
 | Background tasks | systemd, opt-in |
-| Hardware adapters | GPSD, Linux GPIO character device, I²C/SPI, Meshtastic serial (planned) |
-| Persistence | SQLite WAL (planned for sensor histories) |
+| Hardware adapters | GPSD, serial JSON, external file/process, simulation; vendor adapters via SDK |
+| Persistence | SQLite WAL with source provenance and retention |
 | Optional browser | Firefox ESR (Gecko) |
 | Optional hardware security | YubiKey FIDO2 / OpenSSH, never mandatory |
 | Networking | Local only by default, WireGuard optional |
 
-The present application displays **real CPU temperature, RAM and uptime**, while displaying honest unavailable states for unconnected GPS/LoRa/sensors. It is a functioning early scaffold, not a completed hardware-specific sensor suite.
+The dashboard shows real system telemetry and configured capabilities without hardcoding hardware models. Missing hardware does not prevent boot. Providers run in bounded independent subprocesses; the dashboard automatically reloads valid configuration and retries unavailable devices.
+
+Select only needed installation profiles: desktop, gps, radio, sensors, maps, security, browser, network. Base is headless. The installer retains the previous application release for rollback; apt packages are not rolled back. See [provider SDK](docs/PLUGINS.md), [modularity contract](docs/MODULARITY.md), and [example configuration](config/example.toml). Real vendor-specific board integrations and physical testing remain necessary.
 
 ## Validation
 

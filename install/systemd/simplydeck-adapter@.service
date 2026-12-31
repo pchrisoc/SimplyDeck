@@ -1,0 +1,16 @@
+# Optional user service for a trusted, separately installed adapter executable.
+# Adapter writes a version-1 JSON reading array atomically to %t/simplydeck-%i/readings.json.
+[Unit]
+Description=SimplyDeck external adapter %i
+[Service]
+Type=simple
+RuntimeDirectory=simplydeck-%i
+ExecStart=%h/.local/libexec/simplydeck/%i %t/simplydeck-%i/readings.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+TimeoutStopSec=5
+[Install]
+WantedBy=default.target

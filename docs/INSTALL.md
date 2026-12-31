@@ -7,11 +7,11 @@ Flash the **official Raspberry Pi ARM64 DietPi image**, boot the Pi 4 and comple
 sudo apt update && sudo apt install -y git
 git clone https://github.com/pchrisoc/SimplyDeck.git
 cd SimplyDeck
-sudo bash install/install.sh --dry-run
-sudo bash install/install.sh --apply
+sudo bash install/install.sh --dry-run --profile=desktop
+sudo bash install/install.sh --apply --profile=desktop
 ```
 
-The script verifies architecture and package names before installing. Distro-specific packages can differ; if any are unavailable, it stops without performing an installation. Finish configuring a graphical Linux seat/session per DietPi version. Once Labwc runs, launch as your **normal user**, not root:
+The script supports Debian ARM64 or amd64, Python 3.11+, and verifies package names before installing. Distro-specific packages can differ; if any are unavailable, it stops without performing an installation. Finish configuring a graphical Linux seat/session per DietPi version. Once Labwc runs, launch as your **normal user**, not root:
 
 ```sh
 simplydeck-launch
@@ -47,7 +47,13 @@ Official guidance: https://developers.yubico.com/SSH/Securing_SSH_with_FIDO2.htm
 sudo bash install/install.sh --apply --with-meshtastic
 ```
 
-This installs Python packaging tools, **not** Meshtastic firmware, credentials or a tested Python binding. Select the exact supported radio, confirm serial device permissions, then install a tested Meshtastic version in a dedicated venv.
+This installs serial and virtual-environment tools, **not** Meshtastic firmware, credentials or a tested Python binding. Select the exact supported radio, confirm serial device permissions, then install a tested Meshtastic version in a dedicated venv.
+
+## Installation profiles and configuration
+
+Base installs Python and Git; add --profile=desktop for Qt (PySide6 preferred, PyQt6 fallback), --profile=gps for GPSD, --profile=radio or --profile=sensors for hardware tools, --profile=maps for optional QGIS (the installer refuses forbidden Chromium dependencies), --profile=security for optional YubiKey tools, --profile=browser for Firefox ESR, --profile=network for WireGuard tools. Profiles are additive package selections, not automatic apt uninstalls. Remove a provider by applying configuration without it; history is preserved. No daemons are intentionally configured by SimplyDeck; Debian package defaults may start services such as GPSD, so review service state before connecting hardware.
+
+Switch application releases with sudo bash install/install.sh --apply --rollback; configuration with simplydeck-config rollback as your normal user. Restart the dashboard after application rollback. Application rollback does not undo apt changes; retain an OS image backup. See [provider SDK](PLUGINS.md) for device discovery and configuration.
 
 ## Test and rollback
 
@@ -59,4 +65,4 @@ command -v labwc
 command -v simplydeck-launch
 ```
 
-Remove your Labwc autostart entry to stop GUI autostart. The installer does not change authentication or networking. To fully recover OS state, restore the verified image backup. This release is a **functional early scaffold**, not a fully tested hardware appliance.
+Remove your Labwc autostart entry to stop GUI autostart. The installer does not change authentication or networking. To fully recover OS state, restore the verified image backup. The modular software is tested with simulated providers, not a fully tested physical appliance.

@@ -1,53 +1,56 @@
-"""SimplyDeck native Qt Widgets dashboard. No embedded browser engine."""
+"""Native, capability-driven Qt dashboard."""
 import sys
-from .telemetry import snapshot
+from .runtime import Runtime
 
 def main():
     try:
         from PySide6.QtCore import Qt, QTimer
-        from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QVBoxLayout, QWidget
+        from PySide6.QtWidgets import QApplication,QLabel,QMainWindow,QVBoxLayout,QWidget,QScrollArea
     except ImportError:
-        raise SystemExit("PySide6 is required. Install via install/install.sh --apply.")
-    app = QApplication(sys.argv)
+        try:
+            from PyQt6.QtCore import Qt,QTimer
+            from PyQt6.QtWidgets import QApplication,QLabel,QMainWindow,QVBoxLayout,QWidget,QScrollArea
+        except ImportError:
+            raise SystemExit("Install the desktop profile for Qt Widgets.")
+    app=QApplication(sys.argv)
     app.setApplicationName("SimplyDeck")
-    window = QMainWindow()
+    window=QMainWindow()
     window.setWindowTitle("SimplyDeck")
-    panel = QWidget()
-    panel.setStyleSheet("background: #171e19; color: #d8e6d5; font-family: monospace; font-size: 18px")
-    layout = QVBoxLayout(panel)
-    heading = QLabel("SIMPLYDECK  /  OFFLINE FIRST")
-    heading.setStyleSheet("font-size: 24px; color: #a8d49d; padding: 12px")
-    layout.addWidget(heading)
-    stats = QLabel()
-    stats.setTextInteractionFlags(Qt.TextSelectableByMouse)
-    stats.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-    stats.setStyleSheet("padding: 20px")
-    layout.addWidget(stats)
-    layout.addStretch()
-    footer = QLabel("GNSS: not configured   /   LoRa: not configured   /   Sensors: not configured")
-    footer.setWordWrap(True)
-    footer.setStyleSheet("font-size: 13px; color: #a6afa2; padding: 12px")
-    layout.addWidget(footer)
-    window.setCentralWidget(panel)
-    window.resize(1024, 600)
-
+    panel=QWidget()
+    panel.setStyleSheet("background:#171e19;color:#d8e6d5;font-family:monospace;font-size:16px")
+    layout=QVBoxLayout(panel)
+    title=QLabel("SIMPLYDECK  /  OFFLINE FIRST")
+    title.setStyleSheet("font-size:24px;color:#a8d49d;padding:12px")
+    layout.addWidget(title)
+    notice=QLabel(); notice.setWordWrap(True); layout.addWidget(notice)
+    scroll=QScrollArea(); scroll.setWidgetResizable(True)
+    cards=QWidget(); card_layout=QVBoxLayout(cards); scroll.setWidget(cards)
+    layout.addWidget(scroll)
+    labels={}
+    runtime=Runtime(); runtime.start()
     def refresh():
-        data = snapshot()
-        ram = data["memory"]["percent"]
-        rows = [
-            f"HOST       {data['host']}",
-            f"CPU TEMP   {data['temperature_c']} °C" if data["temperature_c"] is not None else "CPU TEMP   unavailable",
-            f"MEMORY     {ram}%" if ram is not None else "MEMORY     unavailable",
-            f"UPTIME     {data['uptime_seconds']} sec" if data["uptime_seconds"] is not None else "UPTIME     unavailable",
-            f"LOAD       {data['load_average']}",
-        ]
-        stats.setText("\n".join(rows))
-    refresh()
-    timer = QTimer(window)
-    timer.timeout.connect(refresh)
-    timer.start(2000)
-    window.show()
+        rows,status,error=runtime.snapshot()
+        notice.setText(error or ("Local system • "+str(len(status))+" responding providers"))
+        groups={}
+        for cap,row in sorted(rows.items()):
+            group,key=cap.split(".",1)
+            r=row["reading"]
+            value="Unavailable" if r is None else f"{r.value:.4g} {r.unit}"
+            if r is not None and r.unit=="K": value=f"{r.value-273.15:.1f} °C"
+            if row["simulated"]: value="SIMULATED "+value
+            groups.setdefault(group,[]).append(f"{key.replace('_',' ').title()}: {value}  [{row['quality']}; {row['source']}]")
+        for group in set(labels)-set(groups):
+            label=labels.pop(group); card_layout.removeWidget(label); label.deleteLater()
+        for group,lines in groups.items():
+            if group not in labels:
+                label=QLabel(); label.setTextFormat(Qt.TextFormat.PlainText); label.setWordWrap(True)
+                label.setStyleSheet("background:#28342b;padding:12px;border-radius:6px")
+                card_layout.addWidget(label); labels[group]=label
+            labels[group].setText(group.upper()+"\n"+"\n".join(lines))
+    timer=QTimer(window); timer.timeout.connect(refresh); timer.start(400)
+    app.aboutToQuit.connect(runtime.stop)
+    window.setCentralWidget(panel); window.resize(1024,600); window.show()
     return app.exec()
 
-if __name__ == "__main__":
+if __name__=="__main__":
     sys.exit(main())

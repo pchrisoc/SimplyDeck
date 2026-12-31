@@ -1,0 +1,35 @@
+version = 1
+retention_days = 30
+
+# Explicitly opt in; disabled examples never access hardware.
+[[providers]]
+id = "gps"
+kind = "gpsd"
+api_version = 1
+enabled = false
+priority = 10
+interval = 2
+timeout = 3
+stale_after = 15
+[providers.settings]
+host = "127.0.0.1"
+port = 2947
+
+[[providers]]
+id = "sensor-board"
+kind = "serial_json"
+api_version = 1
+enabled = false
+capabilities = ["environment.temperature", "environment.humidity"]
+[providers.settings]
+device = "/dev/serial/by-id/REPLACE_WITH_ACTUAL_ID"
+baud = 115200
+
+[[providers]]
+id = "demo"
+kind = "simulation"
+api_version = 1
+enabled = false
+capabilities = ["environment.temperature"]
+[providers.settings.values]
+"environment.temperature" = 294.15

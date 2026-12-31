@@ -17,4 +17,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
       - run: python -m compileall -q simplydeck
-      - run: bash -n install/install.sh install/simplydeck-launch
+      - run: bash -n install/install.sh install/simplydeck-launch install/simplydeck-config
+      - run: python -m simplydeck.config validate config/example.toml
+      - run: python -m simplydeck.manifest
+      - run: python -m simplydeck.discovery

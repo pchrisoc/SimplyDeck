@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-cd /opt/simplydeck
-exec /usr/bin/python3 -m simplydeck
+cd /opt/simplydeck/current
+exec /usr/bin/python3 -m simplydeck "$@"

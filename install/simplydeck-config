@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+cd /opt/simplydeck/current
+exec /usr/bin/python3 -m simplydeck.config "$@"
