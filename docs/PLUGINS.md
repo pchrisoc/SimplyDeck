@@ -30,3 +30,23 @@ Copy config/example.toml to a private editable file and enable only applicable p
 History lives in XDG_STATE_HOME/simplydeck/history.sqlite (WAL, configurable retention). Removing providers does not delete their history. Back up using SQLite's backup API, not by copying an active database alone. Provider failures are isolated from UI; subprocesses are timed out and terminated. Sampling is periodic; the UI does not block on peripheral access.
 
 Physical hardware-specific adapter implementations and permissions must be verified on the actual selected boards. The generic contract does not imply every chip is supported.
+
+### Linux kernel sensor drivers and headless use
+
+The `sysfs` adapter reads only explicit kernel-exposed scalar attributes under /sys. It applies configured scale and offset to convert each reading to the canonical capability unit. Example for a kernel thermal zone (change the path and capability to match the actual hardware):
+
+```toml
+[[providers]]
+id = "ambient"
+kind = "sysfs"
+api_version = 1
+capabilities = ["environment.temperature"]
+[providers.settings.channels."environment.temperature"]
+path = "/sys/class/hwmon/hwmon0/temp1_input"
+scale = 0.001
+offset = 273.15
+```
+
+Kernel hwmon numbering can change; point to a stable device-specific sysfs path once identified. Drivers that expose power supply, IIO or hwmon attributes can use the same approach.
+
+On a deck without a display, run `simplydeck-runtime --once` for a local snapshot or `simplydeck-runtime` for continuous collection. Optional systemd user service in install/systemd. Run either the headless collector or the dashboard collector, not both against the same serial port. Stop the headless service before opening the dashboard.

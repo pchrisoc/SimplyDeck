@@ -17,10 +17,11 @@ from .contracts import validate_readings
 MAX_OUTPUT=65536
 
 def invoke(provider, stop=None):
-    argv = provider.settings["argv"] if provider.kind=="command" else [sys.executable,"-m","simplydeck.provider"]
+    argv = provider.settings["argv"] if provider.kind=="command" else [sys.executable,"-P","-m","simplydeck.provider"]
     # No shell, no inherited stdin, bound execution time and kill the process group.
     with tempfile.TemporaryFile() as output:
-        proc=subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=output,stderr=subprocess.DEVNULL,start_new_session=True)
+        env=dict(os.environ,PYTHONPATH=str(Path(__file__).resolve().parent.parent))
+        proc=subprocess.Popen(argv,env=env,stdin=subprocess.PIPE,stdout=output,stderr=subprocess.DEVNULL,start_new_session=True)
         try:
             deadline=time.monotonic()+provider.timeout
             payload=json.dumps(asdict(provider)).encode()
@@ -148,3 +149,28 @@ class Runtime:
         finally:
             pool.shutdown(wait=True,cancel_futures=True)
             if history: history.close()
+
+
+def main():
+    """Run the same collection engine headlessly; periodic local JSON status."""
+    import argparse
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--once",action="store_true")
+    args=ap.parse_args()
+    runtime=Runtime()
+    runtime.start()
+    def stop_handler(*_):
+        runtime.stop()
+    signal.signal(signal.SIGTERM,stop_handler)
+    signal.signal(signal.SIGINT,stop_handler)
+    try:
+        while not runtime.stop_event.wait(2):
+            rows,status,error=runtime.snapshot()
+            print(json.dumps({"capabilities":{cap:dict(row,reading=asdict(row["reading"]) if row["reading"] else None) for cap,row in rows.items()},"providers":status,"error":error}),flush=True)
+            if args.once: break
+    finally:
+        runtime.stop()
+        runtime.thread.join()
+
+if __name__=="__main__":
+    main()

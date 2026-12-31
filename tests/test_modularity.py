@@ -52,6 +52,16 @@ class Modularity(unittest.TestCase):
         self.assertEqual(choose(ps,{},now)[cap]["quality"],"missing")
         for bad in [reading(float("nan")),reading(stamp=now+100),dict(reading(),unit="C")]:
             with self.assertRaises(ValueError): validate_readings([bad],"a",[cap])
+    def test_sysfs_explicit_and_discovery(self):
+        from simplydeck.discovery import serial_devices
+        cfg=provider("hwmon",kind="sysfs",settings='[providers.settings.channels."environment.temperature"]\npath="/sys/class/hwmon/hwmon0/temp1_input"\nscale=0.001\noffset=273.15')
+        parse("version=1"+cfg)
+        with self.assertRaises(ValueError):
+            parse("version=1"+cfg.replace("/sys/class/hwmon/hwmon0/temp1_input","/etc/passwd"))
+        with self.assertRaises(ValueError):
+            parse("version=1"+provider("s",kind="serial_json",settings='[providers.settings]\ndevice="/dev/ttyUSB0"\nbaud=115200'))
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(serial_devices(Path(d)),[])
     def test_timeout(self):
         args=json.dumps([sys.executable,"-c","import time;time.sleep(10)"])
         p,_=parse("version=1"+provider("slow",kind="command",settings="[providers.settings]\nargv="+args))

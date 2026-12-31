@@ -1,5 +1,6 @@
 """Strict configuration, atomic activation and one-generation rollback."""
 import argparse
+import math
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ KINDS = {
     "system": ("local", {}, (), ("system.temperature","system.memory","system.uptime")),
     "gpsd": ("tcp", {"host": str, "port": int}, (), ("navigation.latitude","navigation.longitude","navigation.altitude","navigation.speed")),
     "serial_json": ("usb/uart", {"device": str, "baud": int}, ("pyserial",), ()),
+    "sysfs": ("sysfs", {"channels": dict}, (), ()),
     "json_file": ("file", {"path": str}, (), ()),
     "command": ("process", {"argv": list}, (), ()),
     "simulation": ("virtual", {"values": dict}, (), ()),
@@ -70,11 +72,23 @@ def parse(text):
             raise ValueError("serial requires stable udev path and valid baud")
         if kind == "gpsd" and (not settings["host"] or not 1 <= settings["port"] <= 65535):
             raise ValueError("invalid GPSD endpoint")
+        if kind == "sysfs":
+            channels=settings["channels"]
+            if set(channels)!=set(caps):
+                raise ValueError("sysfs channels must match capabilities")
+            for channel in channels.values():
+                if not isinstance(channel,dict) or set(channel)!={"path","scale","offset"}:
+                    raise ValueError("sysfs channel needs path, scale and offset")
+                path=channel["path"]
+                if not isinstance(path,str) or not path.startswith("/sys/") or ".." in path.split("/") or "\x00" in path:
+                    raise ValueError("sysfs path must be within /sys")
+                if any(type(channel[k]) not in (float,int) or not math.isfinite(channel[k]) for k in ("scale","offset")):
+                    raise ValueError("invalid sysfs conversion")
         if kind == "json_file" and not _absolute(settings["path"]):
             raise ValueError("absolute input path required")
         if kind == "command" and (not settings["argv"] or not _absolute(settings["argv"][0]) or any(not isinstance(a,str) or "\x00" in a for a in settings["argv"])):
             raise ValueError("command requires absolute executable and argument list")
-        if kind == "simulation" and (set(settings["values"]) != set(caps) or any(type(v) not in (int,float) for v in settings["values"].values())):
+        if kind == "simulation" and (set(settings["values"]) != set(caps) or any(type(v) not in (int,float) or not math.isfinite(v) for v in settings["values"].values())):
             raise ValueError("simulation values must match capabilities")
         interval, timeout, stale = (item.get(k,d) for k,d in (("interval",2),("timeout",3),("stale_after",15)))
         if any(type(v) not in (int,float) or not .1 <= v <= 3600 for v in (interval,timeout,stale)) or timeout > 30 or stale < interval:

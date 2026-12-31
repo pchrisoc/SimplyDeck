@@ -21,6 +21,19 @@ def sample(p):
         return [record(c,v) for c,v in values.items() if v is not None]
     if kind=="simulation":
         return [record(c,v,quality="degraded") for c,v in settings["values"].items()]
+    if kind=="sysfs":
+        results=[]
+        for cap,channel in settings["channels"].items():
+            try:
+                # Resolve symlinks within sysfs; never write or probe a bus.
+                path=Path(channel["path"]).resolve(strict=True)
+                if not path.is_relative_to("/sys"): continue
+                with path.open() as f:
+                    raw=f.read(256)
+                results.append(record(cap,float(raw)*channel["scale"]+channel["offset"]))
+            except (OSError,ValueError):
+                continue
+        return results
     if kind=="json_file":
         with open(settings["path"],"rb") as f:
             data=f.read(MAX_BYTES+1)

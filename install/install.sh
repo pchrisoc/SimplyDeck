@@ -75,4 +75,5 @@ if [[ -L "$PREFIX/current" ]]; then switch "$(readlink "$PREFIX/current")" previ
 switch "$release" current
 install -m 0755 "$ROOT/install/simplydeck-launch" /usr/local/bin/simplydeck-launch
 install -m 0755 "$ROOT/install/simplydeck-config" /usr/local/bin/simplydeck-config
+install -m 0755 "$ROOT/install/simplydeck-runtime" /usr/local/bin/simplydeck-runtime
 echo 'Installed. Launch desktop as a normal user if selected. No login or YubiKey policies changed.'

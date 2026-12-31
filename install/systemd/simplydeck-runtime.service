@@ -1,0 +1,11 @@
+[Unit]
+Description=SimplyDeck headless collection (use instead of graphical collector)
+[Service]
+ExecStart=/usr/local/bin/simplydeck-runtime
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+UMask=0077
+TimeoutStopSec=10
+[Install]
+WantedBy=default.target

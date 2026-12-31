@@ -2,7 +2,7 @@
 import sys
 from .runtime import Runtime
 
-def main():
+def main(smoke=False):
     try:
         from PySide6.QtCore import Qt, QTimer
         from PySide6.QtWidgets import QApplication,QLabel,QMainWindow,QVBoxLayout,QWidget,QScrollArea
@@ -22,7 +22,7 @@ def main():
     title=QLabel("SIMPLYDECK  /  OFFLINE FIRST")
     title.setStyleSheet("font-size:24px;color:#a8d49d;padding:12px")
     layout.addWidget(title)
-    notice=QLabel(); notice.setWordWrap(True); layout.addWidget(notice)
+    notice=QLabel(); notice.setTextFormat(Qt.TextFormat.PlainText); notice.setWordWrap(True); layout.addWidget(notice)
     scroll=QScrollArea(); scroll.setWidgetResizable(True)
     cards=QWidget(); card_layout=QVBoxLayout(cards); scroll.setWidget(cards)
     layout.addWidget(scroll)
@@ -50,7 +50,10 @@ def main():
     timer=QTimer(window); timer.timeout.connect(refresh); timer.start(400)
     app.aboutToQuit.connect(runtime.stop)
     window.setCentralWidget(panel); window.resize(1024,600); window.show()
-    return app.exec()
+    if smoke: QTimer.singleShot(800,app.quit)
+    result=app.exec()
+    runtime.stop(); runtime.thread.join(5)
+    return result
 
 if __name__=="__main__":
-    sys.exit(main())
+    sys.exit(main("--smoke-test" in sys.argv))
