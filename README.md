@@ -4,17 +4,22 @@ An offline-first, **Google-free**, native Raspberry Pi 4 field computer built on
 
 ## Installation
 
-Flash an official [DietPi ARM64 Raspberry Pi image](https://dietpi.com/), boot, finish first-boot setup and preserve console/SSH recovery access.
+Flash an official [DietPi ARM64 Raspberry Pi image](https://dietpi.com/), boot
+and finish first-boot setup. Run the separate multiple-choice setup as your
+normal user (not sudo):
 
 ```sh
-sudo apt update && sudo apt install -y git
-git clone https://github.com/pchrisoc/SimplyDeck.git
-cd SimplyDeck
-sudo bash install/install.sh --dry-run --profile=desktop
-sudo bash install/install.sh --apply --profile=desktop
+curl -fsSL https://scripts.simplyhost.org/simplydeck.sh -o /tmp/simplydeck.sh
+bash /tmp/simplydeck.sh
 ```
 
-Launch `simplydeck-launch` from a configured Labwc session. See [installation and optional YubiKey guidance](docs/INSTALL.md) before enabling autostart.
+Or from this checkout, `bash install/simplydeck.sh`. For unattended use,
+`bash install/simplydeck.sh --profile simplydeck --dry-run` previews, and
+`--apply` installs. Choose custom modules, repair, backup, deselection,
+status or rollback. The installed `simplydeck-setup` menu manages the local
+release; rerun the bootstrap for repository updates. Start `dbus-run-session
+labwc` from the physical Pi console, then `simplydeck-launch`.
+See [installation and optional YubiKey guidance](docs/INSTALL.md).
 
 ## Components
 
@@ -33,7 +38,7 @@ Launch `simplydeck-launch` from a configured Labwc session. See [installation an
 
 The dashboard shows real system telemetry and configured capabilities without hardcoding hardware models. Missing hardware does not prevent boot. Providers run in bounded independent subprocesses; the dashboard automatically reloads valid configuration and retries unavailable devices.
 
-Select only needed installation profiles: desktop, gps, radio, sensors, maps, security, browser, network. Base is headless. The installer retains the previous application release for rollback; apt packages are not rolled back. See [provider SDK](docs/PLUGINS.md), [modularity contract](docs/MODULARITY.md), and [example configuration](config/example.toml). Real vendor-specific board integrations and physical testing remain necessary.
+Select only needed modules from the shared installation catalogue. Base is headless; optional security, maps, Meshtastic, XWayland and autostart are explicit selections. The installer retains the previous application release for rollback; apt packages are not rolled back. See [provider SDK](docs/PLUGINS.md), [modularity contract](docs/MODULARITY.md), and [example configuration](config/example.toml). Real vendor-specific board integrations and physical testing remain necessary.
 
 ## Validation
 

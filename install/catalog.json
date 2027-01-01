@@ -1,0 +1,217 @@
+{
+  "base": {
+    "label": "Core runtime, diagnostics and configuration",
+    "packages": [
+      "python3",
+      "git",
+      "curl",
+      "ca-certificates"
+    ],
+    "requires": []
+  },
+  "wayland": {
+    "label": "Wayland, labwc, foot, fuzzel, Mesa and file manager",
+    "packages": [
+      "labwc",
+      "foot",
+      "fuzzel",
+      "waybar",
+      "mako-notifier",
+      "swaybg",
+      "swaylock",
+      "pcmanfm-qt",
+      "dbus-user-session",
+      "libpam-systemd",
+      "libgl1-mesa-dri",
+      "mesa-utils",
+      "fontconfig"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "desktop": {
+    "label": "Native Qt SimplyDeck dashboard",
+    "packages": [
+      "qt6-wayland"
+    ],
+    "requires": [
+      "wayland"
+    ]
+  },
+  "fonts": {
+    "label": "JetBrainsMono Nerd Font (user-local)",
+    "packages": [
+      "fontconfig"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "xwayland": {
+    "label": "XWayland compatibility",
+    "packages": [
+      "xwayland"
+    ],
+    "requires": [
+      "wayland"
+    ]
+  },
+  "neovim": {
+    "label": "SimplyHost Neovim / LazyVim",
+    "packages": [],
+    "requires": [
+      "base"
+    ]
+  },
+  "browser": {
+    "label": "Firefox ESR (Gecko)",
+    "packages": [
+      "firefox-esr"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "development": {
+    "label": "C/C++, Python venv, build tooling",
+    "packages": [
+      "build-essential",
+      "cmake",
+      "pkg-config",
+      "python3-venv",
+      "ripgrep",
+      "fd-find",
+      "unzip"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "gps": {
+    "label": "GPSD and GNSS utilities",
+    "packages": [
+      "gpsd",
+      "gpsd-clients"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "radio": {
+    "label": "LoRa/Meshtastic serial and adapter prerequisites",
+    "packages": [
+      "python3-serial",
+      "python3-venv"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "meshtastic": {
+    "label": "Meshtastic CLI in isolated Python environment (no device activation)",
+    "packages": [
+      "python3-venv"
+    ],
+    "requires": [
+      "radio"
+    ]
+  },
+  "sensors": {
+    "label": "Environmental, UV, air quality, IMU and GPIO tools",
+    "packages": [
+      "python3-serial",
+      "python3-smbus",
+      "i2c-tools",
+      "gpiod"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "arduino": {
+    "label": "Arduino USB serial integration tools",
+    "packages": [
+      "python3-serial",
+      "python3-venv"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "power": {
+    "label": "Battery and power diagnostics (no automatic tuning)",
+    "packages": [
+      "upower",
+      "powertop"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "maps": {
+    "label": "QGIS offline map application (large; policy checked)",
+    "packages": [
+      "qgis"
+    ],
+    "requires": [
+      "desktop"
+    ]
+  },
+  "network": {
+    "label": "WireGuard, SSH client and network diagnostics",
+    "packages": [
+      "wireguard-tools",
+      "openssh-client",
+      "iproute2",
+      "dnsutils",
+      "iw"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "bluetooth": {
+    "label": "Bluetooth tools",
+    "packages": [
+      "bluez"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "security": {
+    "label": "Optional YubiKey/FIDO2 tools (no enrollment)",
+    "packages": [
+      "openssh-client",
+      "fido2-tools",
+      "yubikey-manager"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "firewall": {
+    "label": "nftables tools (no rules configured)",
+    "packages": [
+      "nftables"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "collector": {
+    "label": "Optional headless collector and adapter user units",
+    "packages": [],
+    "requires": [
+      "base"
+    ]
+  },
+  "autostart": {
+    "label": "Launch dashboard inside an existing Labwc session",
+    "packages": [],
+    "requires": [
+      "desktop"
+    ]
+  }
+}

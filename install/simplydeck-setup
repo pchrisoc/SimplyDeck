@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+if [[ ! -f /opt/simplydeck/current/install/setup.py ]]; then
+  echo 'The rolled-back application predates the setup menu. Run the separate hosted simplydeck.sh again.' >&2
+  exit 1
+fi
+exec /usr/bin/python3 -I /opt/simplydeck/current/install/setup.py "$@"

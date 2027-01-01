@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Debian/DietPi profiles. Never modifies authentication or network settings.
+# Privileged package/release backend. User-facing menu: install/simplydeck.sh.
 set -Eeuo pipefail
-DRY=1; ROLLBACK=0; PROFILES=(base)
+DRY=1; ROLLBACK=0; REMOVE=0; PROFILES=(base)
 for arg in "$@"; do
   case "$arg" in
     --apply) DRY=0;;
     --dry-run) DRY=1;;
     --rollback) ROLLBACK=1;;
+    --deselect-only) REMOVE=1;;
     --profile=*) PROFILES+=("${arg#*=}");;
     --with-firefox) PROFILES+=(browser);;
     --with-yubikey) PROFILES+=(security);;
     --with-meshtastic) PROFILES+=(radio);;
-    --help|-h) echo 'Usage: install.sh [--apply|--dry-run] [--profile=desktop|gps|radio|sensors|maps|security|browser|network] [--rollback]'; exit 0;;
+    --help|-h) echo 'Usage: install.sh [--apply|--dry-run] [--profile=MODULE] [--rollback|--deselect-only]'; exit 0;;
     *) echo "Unknown option: $arg" >&2; exit 2;;
   esac
 done
@@ -19,61 +20,89 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PREFIX=/opt/simplydeck
 case "$(dpkg --print-architecture)" in arm64|amd64) ;; *) echo "Unsupported Debian architecture" >&2; exit 1;; esac
 grep -Eqi 'debian|dietpi|raspbian' /etc/os-release || { echo "Debian-compatible OS required"; exit 1; }
-PACKAGES=()
+resolved="$(python3 -I "$ROOT/install/catalog.py" resolve "${PROFILES[@]}")"
+mapfile -t PROFILES <<<"$resolved"
+package_text="$(python3 -I "$ROOT/install/catalog.py" packages "${PROFILES[@]}")"
+mapfile -t PACKAGES <<<"$package_text"
 DESKTOP=0
-for profile in "${PROFILES[@]}"; do
-  case "$profile" in
-    base) PACKAGES+=(python3 git);;
-    desktop) DESKTOP=1; PACKAGES+=(labwc foot fuzzel waybar mako-notifier swaybg swaylock pcmanfm-qt);;
-    gps) PACKAGES+=(gpsd gpsd-clients);;
-    radio) PACKAGES+=(python3-serial python3-venv);;
-    sensors) PACKAGES+=(python3-serial python3-smbus i2c-tools gpiod);;
-    maps) PACKAGES+=(qgis);;
-    security) PACKAGES+=(openssh-client fido2-tools yubikey-manager);;
-    browser) PACKAGES+=(firefox-esr);;
-    network) PACKAGES+=(wireguard-tools);;
-    *) echo "Unknown profile: $profile" >&2; exit 2;;
-  esac
-done
-if (( DESKTOP )); then
-  if apt-cache show python3-pyside6.qtwidgets >/dev/null 2>&1; then
-    PACKAGES+=(python3-pyside6.qtwidgets python3-pyside6.qtcore)
-  else
-    PACKAGES+=(python3-pyqt6)
-  fi
-fi
+[[ " ${PROFILES[*]} " != *" desktop "* ]] || DESKTOP=1
 printf 'Profiles: %s\nPackages: %s\n' "${PROFILES[*]}" "${PACKAGES[*]}"
-if (( DRY )); then echo "Dry run; rollback=$ROLLBACK. No modifications."; exit 0; fi
-(( EUID == 0 )) || { echo 'Run --apply via sudo.' >&2; exit 1; }
+if (( DRY )); then
+  if (( DESKTOP )); then echo "Qt binding: PySide6 Widgets preferred, PyQt6 fallback (resolved after apt update)."; fi
+  echo "Dry run; rollback=$ROLLBACK deselect=$REMOVE. No modifications."; exit 0
+fi
+(( EUID == 0 )) || { echo 'Run --apply via sudo (or use the normal-user setup menu).' >&2; exit 1; }
+python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
 install -d -m 0755 "$PREFIX/releases"
 exec 9>"$PREFIX/install.lock"
 flock -x 9
-switch() { ln -s "$1" "$PREFIX/.link.$$"; mv -Tf "$PREFIX/.link.$$" "$PREFIX/$2"; }
+valid_release() {
+  local real
+  real="$(realpath -e -- "$1")" || return 1
+  [[ "$real" == "$PREFIX/releases/"* && -d "$real/simplydeck" && -f "$real/profiles" ]]
+}
+switch() { valid_release "$1"; ln -s "$1" "$PREFIX/.link.$$"; mv -Tf "$PREFIX/.link.$$" "$PREFIX/$2"; }
+if [[ -f "$PREFIX/rollback-pointers" ]]; then echo "Interrupted rollback journal at $PREFIX/rollback-pointers; inspect current/previous links before proceeding." >&2; exit 1; fi
 if (( ROLLBACK )); then
   [[ -L "$PREFIX/previous" && -L "$PREFIX/current" ]] || { echo 'No previous release'; exit 1; }
   old="$(readlink "$PREFIX/current")"; prev="$(readlink "$PREFIX/previous")"
+  valid_release "$old"; valid_release "$prev"
+  # Journal both pointers before changing them; restore manually if power is lost between moves.
+  printf '%s\n%s\n' "$old" "$prev" > "$PREFIX/rollback-pointers"
   switch "$prev" current; switch "$old" previous
+  rm -f "$PREFIX/rollback-pointers"
   echo 'Application release rolled back; OS packages unchanged.'; exit 0
 fi
-apt-get update
-for package in "${PACKAGES[@]}"; do apt-cache show "$package" >/dev/null 2>&1 || { echo "Unavailable: $package"; exit 1; }; done
-plan="$(apt-get -s --no-install-recommends install "${PACKAGES[@]}")"
-if grep -Eiq '^Inst (chromium[^ ]*|electron[^ ]*|[^ ]*qt[56]?webengine[^ ]*|google-chrome[^ ]*) ' <<<"$plan"; then
-  echo 'Refusing Chromium/Electron/QtWebEngine dependency; choose another profile.' >&2; exit 1
+if (( REMOVE )); then
+  [[ -L "$PREFIX/current" ]] || { echo 'No installed release to deselect modules from'; exit 1; }
+  valid_release "$(readlink "$PREFIX/current")"
+  mapfile -t old_profiles < "$PREFIX/current/profiles"
+  old_resolved="$(python3 -I "$ROOT/install/catalog.py" resolve "${old_profiles[@]}")"
+  for profile in "${PROFILES[@]}"; do
+    grep -Fxq "$profile" <<<"$old_resolved" || { echo "Cannot add $profile during deselection"; exit 1; }
+  done
+else
+  apt-get -o Acquire::Retries=3 update
+  if (( DESKTOP )); then
+    if apt-cache show python3-pyside6.qtwidgets >/dev/null 2>&1; then PACKAGES+=(python3-pyside6.qtwidgets python3-pyside6.qtcore)
+    else PACKAGES+=(python3-pyqt6); fi
+  fi
+  for package in "${PACKAGES[@]}"; do apt-cache show "$package" >/dev/null 2>&1 || { echo "Unavailable: $package"; exit 1; }; done
+  plan="$(apt-get -s --no-install-recommends install "${PACKAGES[@]}")"
+  if grep -Eiq '^Inst (chromium[^ ]*|electron[^ ]*|[^ ]*qt[56]?webengine[^ ]*|google-chrome[^ ]*) ' <<<"$plan"; then
+    echo 'Refusing Chromium/Electron/QtWebEngine dependency; choose another profile.' >&2; exit 1
+  fi
+  if grep -q '^Remv ' <<<"$plan"; then echo 'Refusing package plan with removals.' >&2; exit 1; fi
+  apt-get -o Acquire::Retries=3 install -y --no-install-recommends --no-remove "${PACKAGES[@]}"
 fi
-apt-get install -y --no-install-recommends "${PACKAGES[@]}"
-python3 -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required"'
 release="$(mktemp -d "$PREFIX/releases/release.XXXXXXXX")"
+trap 'if [[ -n ${release:-} && $(readlink "$PREFIX/current" 2>/dev/null || true) != "$release" ]]; then rm -rf -- "$release"; fi' EXIT
 chmod 0755 "$release"
-cp -a "$ROOT/simplydeck" "$release/"
+if (( REMOVE )); then
+  cp -a "$PREFIX/current/simplydeck" "$release/"
+else
+  cp -a "$ROOT/simplydeck" "$release/"
+fi
+cp -a "$ROOT/install" "$ROOT/config" "$release/"
+# The installed application is system-owned, even when source checkout belongs to a normal user.
+if [[ -n $(find "$release" -type l -print -quit) ]]; then echo 'Refusing symbolic links in application release.' >&2; exit 1; fi
+chown -R root:root "$release"
+chmod -R go-w "$release"
 printf '%s\n' "${PROFILES[@]}" > "$release/profiles"
 (cd "$release"; python3 -m compileall -q simplydeck; python3 -m simplydeck.health >/dev/null)
 if (( DESKTOP )); then
   python3 -c 'import importlib.util as i; assert i.find_spec("PySide6") or i.find_spec("PyQt6")'
+  smoke_dir="$(mktemp -d)"
+  if ! (cd "$release"; HOME="$smoke_dir" XDG_CONFIG_HOME="$smoke_dir/config" XDG_STATE_HOME="$smoke_dir/state" XDG_RUNTIME_DIR="$smoke_dir" QT_QPA_PLATFORM=offscreen timeout 20 python3 -m simplydeck --smoke-test); then
+    rm -rf -- "$smoke_dir"; echo 'Qt smoke test failed; previous application release retained.' >&2; exit 1
+  fi
+  rm -rf -- "$smoke_dir"
 fi
+# Install stable wrappers before pointer switch; keep old wrappers compatible.
+for executable in simplydeck-launch simplydeck-config simplydeck-runtime simplydeck-setup; do
+  install -m 0755 "$ROOT/install/$executable" "/usr/local/bin/$executable"
+done
 if [[ -L "$PREFIX/current" ]]; then switch "$(readlink "$PREFIX/current")" previous; fi
 switch "$release" current
-install -m 0755 "$ROOT/install/simplydeck-launch" /usr/local/bin/simplydeck-launch
-install -m 0755 "$ROOT/install/simplydeck-config" /usr/local/bin/simplydeck-config
-install -m 0755 "$ROOT/install/simplydeck-runtime" /usr/local/bin/simplydeck-runtime
-echo 'Installed. Launch desktop as a normal user if selected. No login or YubiKey policies changed.'
+release=''
+echo 'Installed. No login, network, boot or YubiKey policies changed.'
