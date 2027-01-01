@@ -6,12 +6,12 @@ def main(smoke=False):
     try:
         from PySide6.QtCore import Qt, QTimer
         from PySide6.QtWidgets import QApplication,QLabel,QMainWindow,QVBoxLayout,QWidget,QScrollArea
-    except ImportError:
+    except ImportError as pyside_error:
         try:
             from PyQt6.QtCore import Qt,QTimer
             from PyQt6.QtWidgets import QApplication,QLabel,QMainWindow,QVBoxLayout,QWidget,QScrollArea
-        except ImportError:
-            raise SystemExit("Install the desktop profile for Qt Widgets.")
+        except ImportError as pyqt_error:
+            raise SystemExit(f"Qt Widgets unavailable. Install or repair the desktop profile. PySide6: {pyside_error}; PyQt6: {pyqt_error}") from None
     app=QApplication(sys.argv)
     app.setApplicationName("SimplyDeck")
     window=QMainWindow()
