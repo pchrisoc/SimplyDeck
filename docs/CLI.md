@@ -7,7 +7,7 @@ never overwritten or shadowed. If it already exists, use `simplydeck`.
 Use Up/Down (or j/k) to navigate, Space to toggle ASCII `[x]` checkboxes,
 A to select/clear all, Enter to confirm, Esc or q to cancel/back. Single-choice
 menus use radio-style selections; the same selector is shared by the installer.
-No selections execute on cancel. Changing operations ask for confirmation one
+The shared terminal menu uses the original SimplyHost ASCII logo, with a compact\nheader when the display is too small. No logo is added to machine-readable\nnoninteractive command output. No selections execute on cancel. Changing operations ask for confirmation one
 at a time, and commands are run in the foreground; no new periodic daemon is
 installed or enabled by the CLI. Use Ctrl+C to interrupt a foreground operation.
 

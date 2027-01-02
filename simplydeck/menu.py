@@ -3,6 +3,8 @@ import curses
 import os
 import sys
 
+from .branding import menu_logo
+
 
 def choose(items, title, defaults=(), multiple=True):
     """Items are (stable ID, label) pairs. Cancellation returns None."""
@@ -31,17 +33,22 @@ def choose(items, title, defaults=(), multiple=True):
                         stdscr.addnstr(y, 0, value, w - 1, style)
                     except curses.error:
                         pass
-            line(0, " SIMPLYDECK / " + title.upper(), curses.A_BOLD)
-            line(1, " Up/Down Move | Space Toggle | Enter Confirm | Esc Back" if multiple else
+            branding = menu_logo(h, w)
+            for y, artwork in enumerate(branding):
+                line(y, artwork)
+            top = len(branding)
+            line(top, " SIMPLYDECK / " + title.upper(), curses.A_BOLD)
+            line(top + 1, " Up/Down Move | Space Toggle | Enter Confirm | Esc Back" if multiple else
                  " Up/Down Move | Enter Confirm | Esc Back")
             if multiple:
-                line(2, " A Select all / clear all")
-            count = max(1, h - 5)
+                line(top + 2, " A Select all / clear all")
+            first = top + (3 if multiple else 2)
+            count = max(1, h - first - 1)
             start = max(0, min(cursor - count + 1, len(items) - count))
             for i in range(start, min(len(items), start + count)):
                 key, label = items[i]
                 mark = ("[x]" if key in selected else "[ ]") if multiple else "(*)" if i == cursor else "( )"
-                line(3 + i - start, f" {mark} {label}", curses.A_REVERSE if i == cursor else 0)
+                line(first + i - start, f" {mark} {label}", curses.A_REVERSE if i == cursor else 0)
             line(h - 1, f" {len(selected)} selected | {cursor+1}/{len(items)}" if multiple else f" {cursor+1}/{len(items)}")
             stdscr.refresh()
             key = stdscr.getch()

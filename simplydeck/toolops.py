@@ -14,6 +14,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
+from .branding import print_logo
 from .config import atomic_write, activate, config_path, parse, DEFAULT
 from .discovery import serial_devices
 from .telemetry import snapshot
@@ -408,6 +409,7 @@ def banner():
     path=config_path().parent/"terminal-theme"
     color=path.read_text().strip() if path.is_file() else "green"
     ansi={"green":"32","amber":"33","neutral":"37"}.get(color,"32")
+    print_logo(color=ansi)
     title="SIMPLYDECK  /  OFFLINE FIRST"
     print(f"\033[1;{ansi}m{title}\033[0m" if sys.stdout.isatty() else title)
 

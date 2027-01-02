@@ -8,6 +8,7 @@ from typing import Callable
 
 from . import toolops as o
 from .menu import choose
+from .branding import print_logo
 
 
 @dataclass(frozen=True)
@@ -205,6 +206,9 @@ def run_command(name, picks, *, apply=False, dry=False, value=None, interactive=
     if not interactive and not dry and value_actions and value is None and any(apply or not actions[p].changes for p in value_actions):
         raise ValueError("This action requires --value")
     failed=False
+    if interactive and picks and sys.stdout.isatty() and sys.stderr.isatty():
+        print_logo(sys.stderr)
+        print(f" SIMPLYDECK / {name.upper()}", file=sys.stderr)
     for key in picks:
         action=actions[key]
         if dry or (action.changes and not (apply or interactive)):
