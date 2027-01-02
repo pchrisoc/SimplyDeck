@@ -9,6 +9,7 @@ Every configured provider has a unique ID, API version 1, capabilities, priority
 - system: real Linux telemetry, always enabled.
 - gpsd: read-only GPSD JSON WATCH/TPV, explicitly configured host/port. GNSS without UTC fix is unavailable.
 - serial_json: newline-delimited JSON, explicit /dev/serial/by-id or by-path and baud, requires pyserial. The external microcontroller must implement this protocol.
+- http_json: bounded, read-only HTTPS JSON endpoint with declarative numeric paths, optional private bearer file, no redirects; HTTP only on localhost without a token. See [dashboard configuration](DASHBOARD.md).
 - json_file: reads an atomic local JSON file; ideal for vendor-specific drivers or sandboxed services.
 - command: trusted absolute executable, explicit argv; JSON config on stdin, array on stdout, no shell. It runs as the dashboard user, not a security sandbox. Do not configure untrusted programs.
 - simulation: explicitly configured values, never treated as real measurements.
@@ -49,4 +50,4 @@ offset = 273.15
 
 Kernel hwmon numbering can change; point to a stable device-specific sysfs path once identified. Drivers that expose power supply, IIO or hwmon attributes can use the same approach.
 
-On a deck without a display, run `simplydeck-runtime --once` for a local snapshot or `simplydeck-runtime` for continuous collection. Optional systemd user service in install/systemd. Run either the headless collector or the dashboard collector, not both against the same serial port. Stop the headless service before opening the dashboard.
+On a deck without a display, run `simplydeck-runtime --once` for a local snapshot or `simplydeck-runtime` for continuous collection. Optional systemd user service in install/systemd. The headless collector and both dashboard frontends share a per-user/per-configuration local collection lock and snapshots; concurrent frontends do not open the same serial device twice. Avoid direct radio/serial/debug commands or unrelated processes against a port already collected. Declare custom numeric capabilities with the [dashboard metrics table](DASHBOARD.md).

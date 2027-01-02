@@ -8,7 +8,9 @@ from typing import Callable
 
 from . import toolops as o
 from .menu import choose
-from . import login
+from . import login, terminal_dashboard
+from .config import config_path, parse, activate, rollback
+from pathlib import Path
 from .branding import print_logo
 
 
@@ -80,6 +82,15 @@ COMMANDS = {
         "disable": change("Remove managed local login chooser",login.disable),
         "status": read("Check local login configuration and GUI prerequisites",login.status),
         "choose": change("Choose no GUI or launch the themed Wayland session locally",login.choose_session),
+    }),
+    "dashboard": ("Shared configurable terminal and graphical monitoring", {
+        "terminal": read("Open live terminal dashboard (Esc returns to shell)", terminal_dashboard.terminal),
+        "snapshot": read("Print configured monitoring cards once", terminal_dashboard.snapshot),
+        "gui": command("Open native Qt dashboard in the current graphical session", "simplydeck-launch", changes=True, interactive=True),
+        "config": read("Show configuration and example paths", lambda: print(config_path(), config_path().with_name("config.dashboard.example.toml"), sep="\n")),
+        "validate": parameter("Validate monitoring and login configuration", lambda v: (parse(Path(v).expanduser().read_text()), print("Configuration OK")), "TOML file"),
+        "apply": parameter("Activate validated TOML (retains previous configuration)", lambda v: (activate(config_path(),Path(v).expanduser().read_text()), print("Configuration applied")), "TOML file", True),
+        "rollback": change("Restore previous validated TOML configuration", lambda: rollback(config_path())),
     }),
     "desktop": ("Wayland and dashboard management", {
         "status": checks("Inspect Wayland session and outputs", ["loginctl","session-status","--no-pager"], ["wlr-randr"]),

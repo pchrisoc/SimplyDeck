@@ -7,7 +7,7 @@ never overwritten or shadowed. If it already exists, use `simplydeck`.
 Use Up/Down (or j/k) to navigate, Space to toggle ASCII `[x]` checkboxes,
 A to select/clear all, Enter to confirm, Esc or q to cancel/back. Single-choice
 menus use radio-style selections; the same selector is shared by the installer.
-The shared terminal menu uses the original SimplyHost ASCII logo, with a compact\nheader when the display is too small. No logo is added to machine-readable\nnoninteractive command output. No selections execute on cancel. Changing operations ask for confirmation one
+The shared terminal menu uses the custom SimplyDeck ASCII logo, with a compact\nheader when the display is too small. No logo is added to machine-readable\nnoninteractive command output. No selections execute on cancel. Changing operations ask for confirmation one
 at a time, and commands are run in the foreground; no new periodic daemon is
 installed or enabled by the CLI. Use Ctrl+C to interrupt a foreground operation.
 
@@ -36,6 +36,8 @@ sudo policies still apply; the CLI does not force acceptance of package prompts.
 
 ## Commands
 
+See [dashboard configuration](DASHBOARD.md) for both native frontends, custom monitoring inputs and login preferences.
+
 | Command | Implemented operations |
 | --- | --- |
 | `doctor` | Installation/configuration check, hardware discovery, service status, repair |
@@ -43,6 +45,7 @@ sudo policies still apply; the CLI does not force acceptance of package prompts.
 | `backup` | List/create private backups, restore validated provider TOML, revert previous TOML |
 | `power` | Battery and governor status, optional power-profiles-daemon profiles, volatile CPU governor with restore, PowerTOP diagnosis |
 | `login` | Enable/disable the SimplyHost-themed physical login chooser, check status, preview locally |
+| `dashboard` | Shared TUI/Qt monitoring cards, snapshot, TOML path, validate/apply/rollback |
 | `desktop` | Session/output status, start Labwc, launch Qt dashboard, manage desktop/autostart in installer |
 | `clean` | Storage/cache preview and APT archive cleanup only; no automatic deletion of personal files |
 | `status` | System snapshot, 3-second foreground monitor, top |

@@ -3,7 +3,7 @@
 ## Stack
 - DietPi ARM64 / Raspberry Pi 4 / Debian packages.
 - Labwc Wayland compositor, DRM/KMS, Mesa where supported; Openbox/X11 is a compatibility fallback.
-- Native Qt Widgets / PySide6. **Do not introduce Chromium, Electron, Google APIs or Qt WebEngine**.
+- Native Qt Widgets / PySide6 and standard-library curses terminal dashboard; common versioned TOML card layout and numeric provider data model. **Do not introduce Chromium, Electron, Google APIs or Qt WebEngine**.
 - Lightweight Python hardware service adapters, Qt signals or Unix sockets for local communication.
 - SQLite with WAL for sensor history; bounded retention and backups.
 - GPSD for GNSS, Linux GPIO character interface, I²C/SPI, USB CDC/serial, optional Meshtastic compatible LoRa adapter.
@@ -13,7 +13,7 @@
 - SSH Ed25519; **optional** YubiKey FIDO2 OpenSSH support. Never disable recovery authentication by default.
 - systemd user services, journald with bounded retention, feature-gated daemon startup.
 
-See [provider SDK](PLUGINS.md) for implemented contracts and lifecycle.
+See [dashboard configuration](DASHBOARD.md) and [provider SDK](PLUGINS.md) for implemented contracts and lifecycle.
 
 ## Security
 Default deny inbound remote services. No secrets in code or Git history. Require explicit opt-in for remote API exposure, radio configuration, account authentication changes, encryption key enrollment and network actions.

@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 from .appearance import NAVY, foot_ini, linux_console_palette
 from .branding import print_logo
-from .config import atomic_write
+from .config import atomic_write, load_preferences
 from .menu import choose
 from .telemetry import snapshot
 
@@ -256,16 +256,23 @@ def choose_session():
         raise ValueError("Only run the login chooser as a normal user on the physical Pi virtual console; SSH stays terminal-only")
     if os.environ.get("TERM")=="linux":
         sys.stdout.write(linux_console_palette());sys.stdout.flush()
+    prefs=load_preferences()
     try:
-        selection=choose(LOGIN_MODES,"Welcome",defaults=("terminal",),multiple=False,
-                         exclusive_checkbox=True,details=details())
+        selection=choose(LOGIN_MODES,"Welcome",defaults=(prefs.login_default,),multiple=False,
+                         exclusive_checkbox=True,details=details() if prefs.login_info else ())
         if selection==["gui"]:
             try: launch_gui()
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 print(f"GUI could not start: {exc}. Continuing in terminal.",file=sys.stderr)
+        elif selection==["terminal"] and prefs.login_dashboard:
+            from .terminal_dashboard import terminal
+            try: terminal()
+            except (OSError,ValueError,RuntimeError) as exc:
+                print(f"Terminal dashboard unavailable: {exc}",file=sys.stderr)
     except KeyboardInterrupt:
         pass
     print_logo(color="36")
     print(" SIMPLYDECK / TERMINAL")
-    for row in details(): print(" "+row)
-    print("Terminal ready. Type sd for the control center.")
+    if prefs.login_info:
+        for row in details(): print(" "+row)
+    print("Terminal ready. Type sd for the control center, or sd dashboard for monitoring.")

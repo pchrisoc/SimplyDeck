@@ -1,5 +1,5 @@
 [Unit]
-Description=SimplyDeck headless collection (use instead of graphical collector)
+Description=SimplyDeck shared headless collection
 [Service]
 ExecStart=/usr/local/bin/simplydeck-runtime
 Restart=on-failure

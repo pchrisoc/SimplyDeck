@@ -6,16 +6,19 @@ from pathlib import Path
 import re
 import tempfile
 import tomllib
-from dataclasses import dataclass
-from .contracts import API_VERSION, UNITS
+from urllib.parse import urlsplit
+from dataclasses import dataclass, field
+from .contracts import API_VERSION, UNITS, unit_registry
+from .dashboard_model import parse_preferences
 
 DEFAULT = 'version = 1\n'
 KINDS = {
-    "system": ("local", {}, (), ("system.temperature","system.memory","system.uptime")),
+    "system": ("local", {}, (), ("system.temperature","system.memory","system.uptime","system.disk_used","system.load_1m")),
     "gpsd": ("tcp", {"host": str, "port": int}, (), ("navigation.latitude","navigation.longitude","navigation.altitude","navigation.speed")),
     "serial_json": ("usb/uart", {"device": str, "baud": int}, ("pyserial",), ()),
     "sysfs": ("sysfs", {"channels": dict}, (), ()),
     "json_file": ("file", {"path": str}, (), ()),
+    "http_json": ("https", {"url": str, "channels": dict, "bearer_file": str}, (), ()),
     "command": ("process", {"argv": list}, (), ()),
     "simulation": ("virtual", {"values": dict}, (), ()),
 }
@@ -30,14 +33,17 @@ class Provider:
     stale_after: float
     settings: dict
     api_version: int = API_VERSION
+    units: dict = field(default_factory=dict)
 
 def _absolute(value):
     return isinstance(value, str) and value.startswith("/") and "\x00" not in value
 
 def parse(text):
     data = tomllib.loads(text)
-    if set(data) - {"version", "providers", "retention_days"} or type(data.get("version")) is not int or data["version"] != 1:
+    if set(data) - {"version", "providers", "retention_days", "metrics", "dashboard", "login"} or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("unsupported configuration version or keys")
+    units = unit_registry(data)
+    parse_preferences(data, units)
     retention = data.get("retention_days", 30)
     if type(retention) != int or not 1 <= retention <= 3650:
         raise ValueError("retention_days must be 1..3650")
@@ -58,7 +64,7 @@ def parse(text):
         if not isinstance(kind,str) or kind not in KINDS or kind == "system" or type(item.get("api_version")) is not int or item["api_version"] != API_VERSION:
             raise ValueError("unknown provider or incompatible API")
         caps = item.get("capabilities", list(KINDS[kind][3]))
-        if not isinstance(caps, list) or not caps or any(not isinstance(c,str) or c not in UNITS for c in caps) or len(set(caps)) != len(caps):
+        if not isinstance(caps, list) or not caps or any(not isinstance(c,str) or c not in units for c in caps) or len(set(caps)) != len(caps):
             raise ValueError("invalid capabilities")
         if KINDS[kind][3] and not set(caps) <= set(KINDS[kind][3]):
             raise ValueError("provider cannot supply requested capability")
@@ -66,6 +72,8 @@ def parse(text):
             raise ValueError("system capabilities reserved")
         settings = item.get("settings", {})
         schema = KINDS[kind][1]
+        if kind == "http_json" and isinstance(settings, dict):
+            settings = dict(settings, bearer_file=settings.get("bearer_file", ""))
         if not isinstance(settings, dict) or set(settings) != set(schema) or any(type(settings[k]) != t for k,t in schema.items()):
             raise ValueError("invalid provider settings")
         if kind == "serial_json" and (not settings["device"].startswith(("/dev/serial/by-id/", "/dev/serial/by-path/")) or ".." in settings["device"].split("/") or not 1200 <= settings["baud"] <= 4000000):
@@ -84,6 +92,32 @@ def parse(text):
                     raise ValueError("sysfs path must be within /sys")
                 if any(type(channel[k]) not in (float,int) or not math.isfinite(channel[k]) for k in ("scale","offset")):
                     raise ValueError("invalid sysfs conversion")
+        if kind == "http_json":
+            url = settings["url"]
+            try:
+                endpoint = urlsplit(url)
+                port = endpoint.port
+            except ValueError:
+                raise ValueError("invalid monitoring endpoint") from None
+            if (len(url)>2048 or not url.isprintable() or any(c.isspace() for c in url) or
+                not endpoint.hostname or endpoint.username is not None or endpoint.password is not None or
+                endpoint.fragment or (endpoint.scheme != "https" and not
+                (endpoint.scheme == "http" and endpoint.hostname in ("localhost","127.0.0.1","::1")))):
+                raise ValueError("monitoring endpoint must use HTTPS (HTTP only for localhost), without URL credentials")
+            if settings["bearer_file"] and (not _absolute(settings["bearer_file"]) or endpoint.scheme != "https"):
+                raise ValueError("bearer token requires an absolute private file and HTTPS")
+            channels = settings["channels"]
+            if set(channels) != set(caps):
+                raise ValueError("HTTP channels must match capabilities")
+            def valid_path(path):
+                return isinstance(path,list) and len(path)<=32 and all(
+                    (type(k) is int and 0<=k<=100000) or (isinstance(k,str) and len(k)<=256 and k.isprintable()) for k in path)
+            for channel in channels.values():
+                if (not isinstance(channel,dict) or set(channel)-{"path","scale","offset","timestamp_path"} or
+                    "path" not in channel or not valid_path(channel["path"]) or
+                    ("timestamp_path" in channel and not valid_path(channel["timestamp_path"])) or
+                    any(type(channel.get(k,d)) not in (int,float) or not math.isfinite(channel.get(k,d)) for k,d in (("scale",1),("offset",0)))):
+                    raise ValueError("invalid HTTP channel path or conversion")
         if kind == "json_file" and not _absolute(settings["path"]):
             raise ValueError("absolute input path required")
         if kind == "command" and (not settings["argv"] or not _absolute(settings["argv"][0]) or any(not isinstance(a,str) or "\x00" in a for a in settings["argv"])):
@@ -98,8 +132,23 @@ def parse(text):
         if type(priority) is not int or type(enabled) is not bool:
             raise ValueError("invalid priority or enabled")
         if enabled:
-            providers.append(Provider(pid,kind,tuple(caps),priority,interval,timeout,stale,settings))
+            providers.append(Provider(pid,kind,tuple(caps),priority,interval,timeout,stale,settings,units={c:units[c] for c in caps}))
     return providers, retention
+
+def preferences(text):
+    data = tomllib.loads(text)
+    return parse_preferences(data, unit_registry(data))
+
+def load_preferences(path=None):
+    path = path or config_path()
+    for candidate in (path, path.with_suffix(".previous.toml")):
+        try:
+            text = candidate.read_text()
+            parse(text)
+            return preferences(text)
+        except (OSError, ValueError, TypeError):
+            pass
+    return preferences(DEFAULT)
 
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME", Path.home()/".config"))/"simplydeck"/"config.toml"

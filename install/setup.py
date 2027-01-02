@@ -267,6 +267,7 @@ def user_setup(selected, action):
             print(f"FAILED {name}: {e}", file=sys.stderr)
     task("config", lambda: ensure_new(config_path(), "version = 1\n"))
     task("example", lambda: ensure_new(cfg/"simplydeck/config.example.toml", (ROOT/"config/example.toml").read_text()))
+    task("dashboard-example", lambda: ensure_new(cfg/"simplydeck/config.dashboard.example.toml", (ROOT/"config/example.toml").read_text()))
     if "fonts" in selected and action not in {"remove","rollback"}:
         task("fonts", font_install)
     if "neovim" in selected and action not in {"remove","rollback"}:

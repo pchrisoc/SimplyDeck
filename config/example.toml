@@ -1,6 +1,31 @@
 version = 1
 retention_days = 30
 
+[login]
+default = "terminal"
+terminal_dashboard = false # true opens TUI after choosing No GUI; Esc returns to shell
+show_system_info = true
+
+[metrics]
+"custom.homelab.cpu" = "%"
+"custom.homelab.latency" = "ms"
+
+[dashboard]
+title = "SimplyDeck"
+refresh_seconds = 2
+auto_discover = true
+
+[[dashboard.cards]]
+id = "system"
+title = "System"
+metrics = ["system.temperature", "system.memory", "system.disk_used", "system.load_1m", "system.uptime"]
+
+# Uncomment to display placeholders even before installing a provider.
+# [[dashboard.cards]]
+# id = "homelab"
+# title = "Homelab"
+# metrics = ["custom.homelab.cpu", "custom.homelab.latency"]
+
 # Explicitly opt in; disabled examples never access hardware.
 [[providers]]
 id = "gps"
@@ -33,3 +58,22 @@ enabled = false
 capabilities = ["environment.temperature"]
 [providers.settings.values]
 "environment.temperature" = 294.15
+
+
+# Generic JSON/HTTPS monitoring (disabled, replace endpoint and JSON paths).
+[[providers]]
+id = "homelab"
+kind = "http_json"
+api_version = 1
+enabled = false
+capabilities = ["custom.homelab.cpu", "custom.homelab.latency"]
+interval = 30
+timeout = 5
+stale_after = 90
+[providers.settings]
+url = "https://monitor.example.invalid/status"
+# bearer_file = "/home/pchrisoc/.config/simplydeck/monitor.token"
+[providers.settings.channels."custom.homelab.cpu"]
+path = ["cpu", "percent"]
+[providers.settings.channels."custom.homelab.latency"]
+path = ["latency_ms"]

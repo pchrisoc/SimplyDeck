@@ -11,8 +11,8 @@ import sys
 import tempfile
 import threading
 import time
-from .config import DEFAULT, config_path, parse
-from .contracts import validate_readings
+from .config import DEFAULT, config_path, parse, preferences
+from .contracts import UNITS, validate_readings
 
 MAX_OUTPUT=65536
 
@@ -45,7 +45,7 @@ def invoke(provider, stop=None):
         data=output.read(MAX_OUTPUT+1)
         if len(data)>MAX_OUTPUT:
             raise ValueError("provider output too large")
-    return validate_readings(json.loads(data),provider.id,provider.capabilities)
+    return validate_readings(json.loads(data),provider.id,provider.capabilities,units=provider.units or UNITS)
 
 def choose(providers, readings, now, status=None):
     rows={}
@@ -81,15 +81,18 @@ class Runtime:
         state=Path(os.environ.get("XDG_STATE_HOME",Path.home()/".local/state"))
         self.history=Path(history or state/"simplydeck/history.sqlite")
         self.lock=threading.Lock()
-        self.rows={}; self.status={}; self.error=None
+        self.rows={}; self.status={}; self.error=None; self.prefs=preferences(DEFAULT)
         self.stop_event=threading.Event()
         self.thread=threading.Thread(target=self._run,daemon=True)
     def start(self): self.thread.start()
     def stop(self): self.stop_event.set()
     def snapshot(self):
         with self.lock: return dict(self.rows),dict(self.status),self.error
+    def dashboard_snapshot(self):
+        with self.lock: return dict(self.rows),dict(self.status),self.error,self.prefs
     def _run(self):
         providers,retention=parse(DEFAULT)
+        prefs=preferences(DEFAULT)
         current=None; config_error=None; history_error=None
         cache={}; pending={}; next_run={}; failures={}; status={}
         last_prune=0
@@ -104,14 +107,14 @@ class Runtime:
                         changed={p.id for p in providers if p not in new}
                         for pid in changed:
                             cache.pop(pid,None); next_run.pop(pid,None); failures.pop(pid,None); status.pop(pid,None)
-                        providers=new; current=text
+                        providers=new; prefs=preferences(text); current=text
                     config_error=None
                 except (OSError,ValueError,TypeError) as e:
                     config_error="Config rejected; retaining last valid settings: "+str(e)
                     if current is None:
                         try:
                             text=self.path.with_suffix(".previous.toml").read_text()
-                            providers,retention=parse(text); current=text
+                            providers,retention=parse(text); prefs=preferences(text); current=text
                         except (OSError,ValueError,TypeError): pass
                 now=time.monotonic()
                 active={p.id:p for p in providers}
@@ -144,7 +147,7 @@ class Runtime:
                         history_error="History prune failed: "+str(e); last_prune=now
                 rows=choose(providers,cache,time.time(),status)
                 with self.lock:
-                    self.rows=rows; self.status=dict(status); self.error=config_error or history_error
+                    self.rows=rows; self.status=dict(status); self.error=config_error or history_error; self.prefs=prefs
                 self.stop_event.wait(.2)
         finally:
             pool.shutdown(wait=True,cancel_futures=True)
@@ -157,7 +160,8 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--once",action="store_true")
     args=ap.parse_args()
-    runtime=Runtime()
+    from .shared_runtime import SharedRuntime
+    runtime=SharedRuntime()
     runtime.start()
     def stop_handler(*_):
         runtime.stop()

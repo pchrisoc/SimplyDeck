@@ -25,7 +25,7 @@ See [installation and optional YubiKey guidance](docs/INSTALL.md).
 
 After installing, run `sd` (or `simplydeck`) for the terminal-native control
 center. Use arrow keys to navigate, Space to toggle checkboxes, Enter to confirm,
-and Esc to go back. All 29 command groups support explicit action selection
+and Esc to go back. All 30 command groups support explicit action selection
 for automation. Try `sd --list`, `sd doctor --select check` or
 `sd clean --select preview,apt --dry-run`. Changing actions require explicit
 confirmation or `--apply`. See the [command reference](docs/CLI.md).
@@ -33,6 +33,11 @@ confirmation or `--apply`. See the [command reference](docs/CLI.md).
 **Local login:** after installation use `sd login --select enable --apply` for the
 SimplyHost-themed manual-console welcome menu, with terminal mode as the
 safe default and optional Wayland dashboard. See [login details](docs/CLI.md#local-login-chooser-opt-in).
+
+**Modular monitoring:** run `sd dashboard` for a checkbox menu or
+`sd dashboard --select terminal` for live monitoring without graphics. Both
+frontends use the same versioned TOML layout, custom numeric metrics, providers
+and shared local collector. See [dashboard configuration](docs/DASHBOARD.md).
 
 ## Components
 
