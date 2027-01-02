@@ -1,4 +1,4 @@
-"""Shared SimplyHost ASCII branding, copied from SimplyHost's logo()."""
+"""Shared SimplyDeck ASCII branding, using the supplied artwork."""
 import shutil
 import sys
 
@@ -9,12 +9,12 @@ LOGO_LINES = (
     "  \\___ \\| | '_ ` _ \\| '_ \\| | | | |",
     "  ____) | | | | | | | |_) | | |_| |",
     " |_____/|_|_| |_| |_| .__/|_|\\__, |",
-    "    _    _          | |       __/ |",
-    "   | |  | |         | |      |___/",
-    "   | |__| | ___  ___| |_",
-    "   |  __  |/ _ \\/ __| __|",
-    "   | |  | | (_) \\__ \\ |_",
-    "   |_|  |_|\\___/|___/\\__|",
+    "    _____           | |       __/ |",
+    "   |  __ \\          | |      |___/",
+    "   | |  | | ___  ___| | __",
+    "   | |  | |/ _ \\/ __| |/ /",
+    "   | |__| |  __/ (__|   <",
+    "   |_____/ \\___|\\___|_|\\_\\",
 )
 LOGO_WIDTH = max(map(len, LOGO_LINES))
 
@@ -24,7 +24,7 @@ def menu_logo(height, width):
     if height >= len(LOGO_LINES) + 9 and width > LOGO_WIDTH:
         return LOGO_LINES
     if height >= 8 and width >= 13:
-        return (" SIMPLYHOST",)
+        return (" SIMPLYDECK",)
     return ()
 
 
@@ -34,6 +34,6 @@ def print_logo(stream=None, *, color=None):
     if not stream.isatty():
         return
     width = shutil.get_terminal_size((80, 24)).columns
-    lines = LOGO_LINES if width >= LOGO_WIDTH else (" SIMPLYHOST",)
+    lines = LOGO_LINES if width >= LOGO_WIDTH else (" SIMPLYDECK",)
     for line in lines:
         print(f"\033[1;{color}m{line}\033[0m" if color else line, file=stream)
