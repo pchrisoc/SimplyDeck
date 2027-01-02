@@ -13,7 +13,7 @@ from simplydeck import cli, toolops as o
 class CLI(unittest.TestCase):
     def test_all_commands_and_actions(self):
         self.assertEqual(set(cli.COMMANDS), set(
-            "doctor update backup power desktop clean status wifi network vpn hotspot ssh bluetooth hardware gps mesh sensors arduino maps weather radio notes files sync security apps display theme".split()))
+            "doctor update backup power login desktop clean status wifi network vpn hotspot ssh bluetooth hardware gps mesh sensors arduino maps weather radio notes files sync security apps display theme".split()))
         for name,(_,actions) in cli.COMMANDS.items():
             self.assertTrue(actions)
             with self.subTest(name=name), patch("sys.stdout",new=io.StringIO()):

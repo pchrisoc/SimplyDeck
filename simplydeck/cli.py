@@ -8,6 +8,7 @@ from typing import Callable
 
 from . import toolops as o
 from .menu import choose
+from . import login
 from .branding import print_logo
 
 
@@ -73,6 +74,12 @@ COMMANDS = {
         "governor": parameter("Set supported CPU governor until reboot (save previous)",o.governor,"Governor name",True),
         "restore": change("Restore CPU governor from saved values",o.governor_restore),
         "diagnostics": command("Open PowerTOP diagnostics (no automatic tuning)", "sudo","powertop", changes=True,interactive=True),
+    }),
+    "login": ("SimplyHost-themed local login and session chooser", {
+        "enable": change("Enable themed local login chooser (backup existing profile)",login.enable),
+        "disable": change("Remove managed local login chooser",login.disable),
+        "status": read("Check local login configuration and GUI prerequisites",login.status),
+        "choose": change("Choose no GUI or launch the themed Wayland session locally",login.choose_session),
     }),
     "desktop": ("Wayland and dashboard management", {
         "status": checks("Inspect Wayland session and outputs", ["loginctl","session-status","--no-pager"], ["wlr-randr"]),

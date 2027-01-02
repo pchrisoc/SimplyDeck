@@ -42,6 +42,7 @@ sudo policies still apply; the CLI does not force acceptance of package prompts.
 | `update` | APT preview/upgrade (no package removals), official repository refresh, local reinstall, EEPROM status/stage supported Pi update, application rollback |
 | `backup` | List/create private backups, restore validated provider TOML, revert previous TOML |
 | `power` | Battery and governor status, optional power-profiles-daemon profiles, volatile CPU governor with restore, PowerTOP diagnosis |
+| `login` | Enable/disable the SimplyHost-themed physical login chooser, check status, preview locally |
 | `desktop` | Session/output status, start Labwc, launch Qt dashboard, manage desktop/autostart in installer |
 | `clean` | Storage/cache preview and APT archive cleanup only; no automatic deletion of personal files |
 | `status` | System snapshot, 3-second foreground monitor, top |
@@ -105,3 +106,46 @@ modifies a marked block and preserves a private backup.
 
 Tested through offline unit tests and terminal interaction tests; physical Pi,
 sensor, display and network checks must be done on the intended hardware.
+
+## Local login chooser (opt-in)
+
+Run as the intended normal user (for Patrick, `pchrisoc`):
+
+```bash
+sd login --select enable --apply
+sd login --select status
+```
+
+Log out and log in on physical VT1. The welcome screen shows the SimplyHost
+logo and local hostname, uptime, CPU temperature, RAM and root disk usage.
+Choose the single **No GUI** checkbox (default) or **GUI** checkbox with arrows
+and Space, then Enter. Escape or Ctrl+C falls back to the terminal. The GUI
+runs Labwc in the foreground and starts the dashboard automatically; exiting
+returns to the same shell. Use Super+Enter for Foot and Super+Space for Fuzzel.
+
+The user-local login hook is installed into the active Bash login profile with
+a private backup. It only invokes the menu on physical tty1, not SSH, other
+virtual consoles or graphical terminal windows. Bash's standard login
+profile behavior is preserved. No automatic login, display-manager change,
+boot-target change, or sudo policy is applied. On a Pi already booting a
+graphical login, choose manual console login using DietPi's settings first.
+
+The login session uses a separate managed Labwc configuration, so an existing
+personal Labwc/Foot profile remains unchanged. Foot uses SimplyHost's captured
+Solarized Dark iTerm2 palette, Labwc/Fuzzel and the dashboard use the navy
+Neovim palette, and the Linux VT uses its 16-color approximation. The
+lightweight prompt does not depend on a prompt engine or Git subprocess.
+Install the optional SimplyHost fonts module for the exact JetBrains Mono
+Nerd Font. Applications with their own independent themes may not inherit
+these settings. A graphical selection requires the desktop module and a local
+logind session; failure to start prints a message and returns to the terminal.
+
+To disable and preserve the generated assets:
+
+```bash
+sd login --select disable --apply
+```
+
+Manual local preview: `sd login --select choose --apply`. Existing SSH
+sessions remain untouched. Backups are under
+`$XDG_STATE_HOME/simplydeck/login-backups` or `~/.local/state/simplydeck/login-backups`.

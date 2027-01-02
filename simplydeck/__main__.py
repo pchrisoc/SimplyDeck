@@ -1,6 +1,7 @@
 """Native, capability-driven Qt dashboard."""
 import sys
 from .runtime import Runtime
+from .appearance import NAVY
 
 def main(smoke=False):
     try:
@@ -17,10 +18,10 @@ def main(smoke=False):
     window=QMainWindow()
     window.setWindowTitle("SimplyDeck")
     panel=QWidget()
-    panel.setStyleSheet("background:#171e19;color:#d8e6d5;font-family:monospace;font-size:16px")
+    app.setStyleSheet(f"QWidget {{ background:{NAVY['bg']}; color:{NAVY['fg']}; font-family: 'JetBrainsMono Nerd Font Mono', monospace; font-size:16px; }} QScrollArea {{ border:0; }} QScrollBar {{ background:{NAVY['deep']}; }} QScrollBar::handle {{ background:{NAVY['border']}; min-height:20px; }}")
     layout=QVBoxLayout(panel)
     title=QLabel("SIMPLYDECK  /  OFFLINE FIRST")
-    title.setStyleSheet("font-size:24px;color:#a8d49d;padding:12px")
+    title.setStyleSheet(f"font-size:24px;color:{NAVY['blue']};padding:12px;font-weight:bold")
     layout.addWidget(title)
     notice=QLabel(); notice.setTextFormat(Qt.TextFormat.PlainText); notice.setWordWrap(True); layout.addWidget(notice)
     scroll=QScrollArea(); scroll.setWidgetResizable(True)
@@ -44,7 +45,7 @@ def main(smoke=False):
         for group,lines in groups.items():
             if group not in labels:
                 label=QLabel(); label.setTextFormat(Qt.TextFormat.PlainText); label.setWordWrap(True)
-                label.setStyleSheet("background:#28342b;padding:12px;border-radius:6px")
+                label.setStyleSheet(f"background:{NAVY['panel']};border:1px solid {NAVY['border']};padding:12px;border-radius:6px")
                 card_layout.addWidget(label); labels[group]=label
             labels[group].setText(group.upper()+"\n"+"\n".join(lines))
     timer=QTimer(window); timer.timeout.connect(refresh); timer.start(400)
