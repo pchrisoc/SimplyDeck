@@ -21,6 +21,15 @@ release; rerun the bootstrap for repository updates. Start `dbus-run-session
 labwc` from the physical Pi console, then `simplydeck-launch`.
 See [installation and optional YubiKey guidance](docs/INSTALL.md).
 
+## Terminal command center
+
+After installing, run `sd` (or `simplydeck`) for the terminal-native control
+center. Use arrow keys to navigate, Space to toggle checkboxes, Enter to confirm,
+and Esc to go back. All 28 command groups support explicit action selection
+for automation. Try `sd --list`, `sd doctor --select check` or
+`sd clean --select preview,apt --dry-run`. Changing actions require explicit
+confirmation or `--apply`. See the [command reference](docs/CLI.md).
+
 ## Components
 
 | Layer | Choice |

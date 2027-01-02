@@ -1,0 +1,80 @@
+"""Shared, dependency-free terminal selector; ASCII checkboxes work over SSH."""
+import curses
+import os
+import sys
+
+
+def choose(items, title, defaults=(), multiple=True):
+    """Items are (stable ID, label) pairs. Cancellation returns None."""
+    if not items:
+        return []
+    if os.environ.get("TERM") in (None, "", "dumb"):
+        raise ValueError("Interactive menus require a terminal; use explicit command options")
+    ids = [key for key, _ in items]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate menu IDs")
+
+    def screen(stdscr):
+        try:
+            curses.curs_set(0)
+        except curses.error:
+            pass
+        stdscr.keypad(True)
+        cursor = 0
+        selected = set(defaults).intersection(ids) if multiple else set()
+        while True:
+            stdscr.erase()
+            h, w = stdscr.getmaxyx()
+            def line(y, value, style=0):
+                if 0 <= y < h and w > 1:
+                    try:
+                        stdscr.addnstr(y, 0, value, w - 1, style)
+                    except curses.error:
+                        pass
+            line(0, " SIMPLYDECK / " + title.upper(), curses.A_BOLD)
+            line(1, " Up/Down Move | Space Toggle | Enter Confirm | Esc Back" if multiple else
+                 " Up/Down Move | Enter Confirm | Esc Back")
+            if multiple:
+                line(2, " A Select all / clear all")
+            count = max(1, h - 5)
+            start = max(0, min(cursor - count + 1, len(items) - count))
+            for i in range(start, min(len(items), start + count)):
+                key, label = items[i]
+                mark = ("[x]" if key in selected else "[ ]") if multiple else "(*)" if i == cursor else "( )"
+                line(3 + i - start, f" {mark} {label}", curses.A_REVERSE if i == cursor else 0)
+            line(h - 1, f" {len(selected)} selected | {cursor+1}/{len(items)}" if multiple else f" {cursor+1}/{len(items)}")
+            stdscr.refresh()
+            key = stdscr.getch()
+            if key in (curses.KEY_UP, ord("k")):
+                cursor = (cursor - 1) % len(items)
+            elif key in (curses.KEY_DOWN, ord("j")):
+                cursor = (cursor + 1) % len(items)
+            elif key == curses.KEY_HOME:
+                cursor = 0
+            elif key == curses.KEY_END:
+                cursor = len(items) - 1
+            elif key == ord(" ") and multiple:
+                selected.symmetric_difference_update({ids[cursor]})
+            elif key in (ord("a"), ord("A")) and multiple:
+                selected = set() if len(selected) == len(ids) else set(ids)
+            elif key in (10, 13, curses.KEY_ENTER):
+                return [i for i in ids if i in selected] if multiple else [ids[cursor]]
+            elif key in (27, ord("q")):
+                return None
+    # Also support curl | bash on a real SSH/console TTY, without treating
+    # piped script data as keypresses. Restore standard descriptors on exit.
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        return curses.wrapper(screen)
+    try:
+        fd = os.open("/dev/tty", os.O_RDWR)
+    except OSError:
+        raise ValueError("Interactive menus require a controlling terminal") from None
+    saved = [os.dup(n) for n in (0,1)]
+    try:
+        sys.stdout.flush()
+        for n in (0,1): os.dup2(fd,n)
+        return curses.wrapper(screen)
+    finally:
+        for n,old in enumerate(saved):
+            os.dup2(old,n); os.close(old)
+        os.close(fd)

@@ -210,3 +210,10 @@ QT_QPA_PLATFORM=offscreen python3 -m simplydeck --smoke-test
 
 The regression tests use temporary directories and simulated devices, not
 privileged package installation or physical ARM64 hardware.
+
+## Terminal control center
+
+Run `sd` or `simplydeck` after updating. Arrow keys navigate, Space toggles
+checkboxes, Enter confirms and Esc cancels. For unattended selection use the
+existing profile/module flags or the CLI action flags described in [CLI.md](CLI.md).
+The installer will not replace an unrelated short-name executable.

@@ -89,7 +89,7 @@ if [[ -n $(find "$release" -type l -print -quit) ]]; then echo 'Refusing symboli
 chown -R root:root "$release"
 chmod -R go-w "$release"
 printf '%s\n' "${PROFILES[@]}" > "$release/profiles"
-(cd "$release"; python3 -m compileall -q simplydeck; python3 -m simplydeck.health >/dev/null)
+(cd "$release"; python3 -m compileall -q simplydeck; python3 -m simplydeck.health >/dev/null; if [[ -f simplydeck/cli.py ]]; then python3 -m simplydeck.cli --list >/dev/null; fi)
 if (( DESKTOP )); then
   python3 -c 'import importlib.util as i; assert i.find_spec("PySide6") or i.find_spec("PyQt6")'
   smoke_dir="$(mktemp -d)"
@@ -99,6 +99,24 @@ if (( DESKTOP )); then
   rm -rf -- "$smoke_dir"
 fi
 # Install stable wrappers before pointer switch; keep old wrappers compatible.
+# Preserve unrelated executables, including existing sd (a common utility).
+cli=/usr/local/bin/simplydeck
+alias=/usr/local/bin/sd
+if [[ -e "$cli" || -L "$cli" ]]; then
+  if [[ -L "$cli" || ! -f "$cli" ]] || ! grep -Fq '# Stable CLI entry point. Also used by the conflict-safe sd alias.' "$cli"; then
+    echo "Existing unrelated $cli; refusing to overwrite." >&2; exit 1
+  fi
+fi
+install -m 0755 "$ROOT/install/simplydeck" "$cli"
+if [[ -e "$alias" || -L "$alias" ]]; then
+  if [[ ! -L "$alias" || "$(readlink "$alias")" != simplydeck ]]; then
+    echo "Existing unrelated $alias; leaving it untouched. Use simplydeck instead." >&2
+  fi
+elif command -v sd >/dev/null 2>&1; then
+  echo 'An existing sd is on PATH; not shadowing it. Use simplydeck instead.' >&2
+else
+  ln -s simplydeck "$alias"
+fi
 for executable in simplydeck-launch simplydeck-config simplydeck-runtime simplydeck-setup; do
   install -m 0755 "$ROOT/install/$executable" "/usr/local/bin/$executable"
 done

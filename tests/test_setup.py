@@ -32,14 +32,14 @@ class Installer(unittest.TestCase):
         with self.assertRaises(ValueError): setup.select(current,modules=["base"],action="remove")
 
     def test_menu_choice_validation(self):
-        class T:
-            def __init__(self,answers): self.answers=iter(answers)
-            def write(self,s): pass
-            def flush(self): pass
-            def readline(self): return next(self.answers)+"\n"
-        self.assertEqual(setup.menu(T(["6","1, 2"]),[])[2],["wayland","desktop"])
-        self.assertEqual(setup.menu(T(["14"]),[])[0],"config-rollback")
-        with self.assertRaises(ValueError): setup.choices(T(["0"]),[])
+        with patch.object(setup,"choose",side_effect=[["custom"],["wayland","desktop"]]):
+            self.assertEqual(setup.menu(None,[])[2],["wayland","desktop"])
+        with patch.object(setup,"choose",return_value=["config-rollback"]):
+            self.assertEqual(setup.menu(None,[])[0],"config-rollback")
+        with patch.object(setup,"choose",return_value=None):
+            self.assertEqual(setup.menu(None,[])[0],"exit")
+        with patch.object(setup,"choose",return_value=None):
+            self.assertIsNone(setup.choices(None,[]))
 
     def test_autostart_preserves_unrelated_text_and_handles_edits(self):
         with tempfile.TemporaryDirectory() as td:

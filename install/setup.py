@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from catalog import MODULES, PRESETS, resolve, packages
 from simplydeck.config import atomic_write, activate, config_path, parse, rollback
 from simplydeck.discovery import serial_devices
+from simplydeck.menu import choose
 
 PREFIX = Path("/opt/simplydeck")
 MARK = "# SimplyDeck managed defaults v1"
@@ -359,41 +360,38 @@ def prompt(terminal, text):
 
 
 def choices(terminal, current, removing=False):
-    items = [m for m in MODULES if m != "base" and (not removing or m in current)]
-    for i, module in enumerate(items, 1):
-        selected = "*" if module in current else " "
-        terminal.write(f" {i:2}. [{selected}] {module:12} {MODULES[module]['label']}\n")
-    raw = prompt(terminal,"Enter numbers separated by commas/spaces (blank = none): ")
-    if not raw:
-        return []
-    try:
-        indexes = [int(x) for x in re.split(r"[,\s]+", raw)]
-        if any(i < 1 or i > len(items) for i in indexes):
-            raise ValueError
-        return list(dict.fromkeys(items[i-1] for i in indexes))
-    except ValueError:
-        raise ValueError("Invalid module selection") from None
+    items = [(m, f"{m:15} {MODULES[m]['label']}") for m in MODULES
+             if m != "base" and (not removing or m in current)]
+    # Existing modules are retained on installation; removal defaults to nothing.
+    return choose(items, "Deselect modules" if removing else "Choose optional modules",
+                  defaults=() if removing else current)
 
 
 def menu(terminal, current):
-    terminal.write("\nSimplyDeck setup — no automatic login or network changes\n"
-                   "1. Recommended SimplyDeck (portable graphical)\n2. Minimal (headless)\n"
-                   "3. Desktop only\n4. Headless hardware\n5. Full standard modules\n"
-                   "6. Custom / add individual modules\n7. Update selected modules\n8. Repair selected modules\n"
-                   "9. Deselect modules (keep shared packages/data)\n10. Roll back application release\n"
-                   "11. Status / hardware discovery\n12. Backup configuration and history\n13. Apply validated provider TOML\n14. Roll back provider TOML\n0. Exit\n")
-    pick = prompt(terminal,"Choice: ")
-    presets = {"1":"simplydeck","2":"minimal","3":"desktop","4":"headless","5":"full"}
+    presets = {key: key for key in PRESETS}
+    labels = {
+        "simplydeck": "Recommended SimplyDeck (portable graphical)",
+        "minimal": "Minimal (headless)", "desktop": "Desktop only",
+        "headless": "Headless hardware", "full": "Full standard modules",
+        "custom": "Custom / add individual modules",
+        "update": "Update selected modules", "repair": "Repair selected modules",
+        "remove": "Deselect modules (keep shared packages/data)",
+        "rollback": "Roll back application release", "status": "Status / hardware discovery",
+        "backup": "Backup configuration and history", "configure": "Apply validated provider TOML",
+        "config-rollback": "Roll back provider TOML", "exit": "Exit",
+    }
+    picked = choose(list(labels.items()), "Setup — preserves login and networking", multiple=False)
+    if not picked: return "exit", None, [], None
+    pick = picked[0]
     if pick in presets:
-        extra = choices(terminal, current) if prompt(terminal,"Add optional modules? [y/N] ").lower()=="y" else []
-        return "install", presets[pick], extra, None
-    if pick == "6": return "install", None, choices(terminal,current), None
-    if pick == "9": return "remove", None, choices(terminal,current,True), None
-    if pick == "13": return "configure", None, [], Path(prompt(terminal,"Path to TOML file: ")).expanduser()
-    actions = {"7":"update","8":"repair","10":"rollback","11":"status","12":"backup","14":"config-rollback","0":"exit"}
-    if pick not in actions:
-        raise ValueError("Invalid menu choice")
-    return actions[pick], None, [], None
+        extra = choices(terminal, current)
+        return ("exit", None, [], None) if extra is None else ("install", pick, extra, None)
+    if pick in {"custom", "remove"}:
+        extra = choices(terminal, current, pick == "remove")
+        return ("exit", None, [], None) if extra is None else ("remove" if pick == "remove" else "install", None, extra, None)
+    if pick == "configure":
+        return pick, None, [], Path(prompt(terminal,"Path to TOML file: ")).expanduser()
+    return pick, None, [], None
 
 
 def main(argv=None):
@@ -444,7 +442,7 @@ def main(argv=None):
                 if action in {"install","update","repair","remove"}:
                     run(["bash", HERE/"install.sh", "--dry-run", *(["--deselect-only"] if action == "remove" else []), *[f"--profile={m}" for m in selected]])
                 return 0
-            if prompt(terminal,"Apply this plan? [y/N] ").lower() != "y": return 0
+            if choose([("no", "Cancel"), ("yes", "Apply the displayed plan")], "Confirm setup", multiple=False) != ["yes"]: return 0
         backup()
         if action == "backup": return 0
         if action == "config-rollback":

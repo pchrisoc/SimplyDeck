@@ -213,5 +213,35 @@
     "requires": [
       "desktop"
     ]
+  },
+  "field_tools": {
+    "label": "Terminal file browser and field synchronization",
+    "packages": [
+      "ranger",
+      "rsync",
+      "nano"
+    ],
+    "requires": [
+      "base"
+    ]
+  },
+  "display_tools": {
+    "label": "Wayland output and brightness diagnostics",
+    "packages": [
+      "wlr-randr",
+      "brightnessctl"
+    ],
+    "requires": [
+      "wayland"
+    ]
+  },
+  "power_profiles": {
+    "label": "Power profile daemon (optional; board support varies)",
+    "packages": [
+      "power-profiles-daemon"
+    ],
+    "requires": [
+      "power"
+    ]
   }
 }

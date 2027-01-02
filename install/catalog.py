@@ -9,7 +9,7 @@ PRESETS = {
     "headless": ["base", "gps", "radio", "sensors", "arduino", "power", "network", "collector"],
     "desktop": ["desktop", "fonts", "neovim"],
     "simplydeck": ["desktop", "fonts", "neovim", "browser", "development", "gps", "radio", "sensors", "arduino", "power", "network", "collector"],
-    "full": [x for x in MODULES if x not in {"autostart", "security", "firewall", "maps", "bluetooth", "meshtastic"}],
+    "full": [x for x in MODULES if x not in {"autostart", "security", "firewall", "maps", "bluetooth", "meshtastic", "power_profiles", "display_tools", "field_tools"}],
 }
 
 def resolve(names):

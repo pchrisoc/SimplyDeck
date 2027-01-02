@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stable CLI entry point. Also used by the conflict-safe sd alias.
+set -Eeuo pipefail
+if [[ ! -f /opt/simplydeck/current/simplydeck/cli.py ]]; then
+  echo 'The active SimplyDeck release predates the control centre. Run the current installer.' >&2
+  exit 1
+fi
+export PYTHONPATH=/opt/simplydeck/current
+exec /usr/bin/python3 -P -m simplydeck.cli "$@"
